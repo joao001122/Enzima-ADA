@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es-BO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Enzima ADA: ¡defiende a los linfocitos!</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e6f7f1;--card:#fffaf0;--ink:#3b2a5a;--soft:#7a6a99;--accent:#8e6bd8;--ok:#3fb68b;--bad:#ef5b6b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d2a33;--card:#2b2540;--ink:#f4ecff;--soft:#c1b3e0}}
+:root[data-theme="dark"]{--bg:#1d2a33;--card:#2b2540;--ink:#f4ecff;--soft:#c1b3e0}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Baloo 2","Trebuchet MS",system-ui,sans-serif;display:flex;justify-content:center;padding:12px}
+#app{width:100%;max-width:480px}
+h1{font-size:1.5rem;margin:0 0 6px;text-align:center;font-weight:800}
+#hud{display:flex;align-items:center;gap:10px;margin-bottom:6px;font-weight:700}
+#hud .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bar{flex:1.2;height:16px;background:rgba(0,0,0,.15);border-radius:99px;overflow:hidden}
+#hp{height:100%;width:100%;background:var(--ok);border-radius:99px;transition:width .2s,background .2s}
+#stage{position:relative}
+canvas{width:100%;display:block;border-radius:22px;touch-action:none;background:#cdeefc}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;background:rgba(40,25,70,.55);border-radius:22px}
+.ov.hide{display:none}
+.panel{background:var(--card);color:var(--ink);border-radius:22px;padding:18px 18px 16px;width:100%;box-shadow:0 6px 0 rgba(0,0,0,.15)}
+.panel h2{margin:0 0 6px;font-size:1.4rem}
+.panel p{margin:4px 0;line-height:1.3;font-size:.98rem}
+.legend{display:flex;justify-content:center;gap:14px;font-size:.9rem;margin:8px 0;color:var(--soft)}
+input{font:inherit;font-size:1.1rem;width:100%;padding:10px 14px;border-radius:14px;border:3px solid var(--accent);background:#fff;color:#3b2a5a;text-align:center;margin:8px 0}
+button{font:inherit;font-weight:800;font-size:1.15rem;color:#fff;background:var(--accent);border:0;border-radius:16px;padding:10px 26px;box-shadow:0 5px 0 #6a49b0;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #6a49b0}
+button:focus-visible,input:focus-visible{outline:4px solid #ffb703;outline-offset:2px}
+.big{font-size:2.6rem;font-weight:800;color:var(--accent);line-height:1}
+.hint{font-size:.85rem;color:var(--soft);text-align:center;margin:8px 0 0}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>Enzima ADA, la guardiana de los linfocitos</h1>
+  <div id="hud"><span class="nm" id="who">—</span><span id="sc">0 pts</span><div id="bar"><div id="hp"></div></div></div>
+  <div id="stage">
+    <canvas id="cv" width="480" height="620" aria-label="Área de juego"></canvas>
+    <div class="ov" id="start">
+      <div class="panel">
+        <h2>¡Hola! Soy la ADA</h2>
+        <p>Mi misión es convertir adenosina en inosina para proteger a las células de defensa del cuerpo.</p>
+        <div class="legend"><span>🟡 Sustrato: ¡cómelo!</span><span>🦠 Virus: ¡huye!</span><span>☠️ Toxina: ¡huye!</span></div>
+        <input id="nome" maxlength="14" placeholder="¿Cómo te llamas?" autocomplete="off" aria-label="Tu nombre">
+        <button id="go">Jugar</button>
+        <p class="hint">Arrastra el dedo o el mouse, o usa las flechas ← →</p>
+      </div>
+    </div>
+    <div class="ov hide" id="over">
+      <div class="panel">
+        <h2 id="ovt">¡Fin del juego!</h2>
+        <div class="big" id="fs">0</div>
+        <p id="fm">puntos</p>
+        <p id="best"></p>
+        <p id="fact" style="margin-top:10px;color:var(--soft)"></p>
+        <button id="again" style="margin-top:10px">Jugar de nuevo</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d"),W=480,H=620;
+var $=function(i){return document.getElementById(i)};
+var FACTS=[
+"La ADA convierte la adenosina en inosina. Sin ella, ¡los sustratos se acumulan!",
+"El sustrato es la “llave” que encaja en el sitio activo de la enzima.",
+"Sin ADA, la desoxiadenosina se acumula y sube el dATP, tóxico para los linfocitos.",
+"Los linfocitos T, B y NK son las defensas del cuerpo. Sin ellos, cualquier virus es peligroso.",
+"Es una enfermedad autosómica recesiva: el bebé hereda el gen alterado de ambos padres.",
+"Tratamientos: trasplante de células madre, terapia con PEG-ADA y terapia génica.",
+"Cada enzima solo acepta el sustrato con la forma correcta: ¡es la especificidad!",
+"El dATP inhibe la ribonucleótido reductasa y frena la síntesis de ADN."
+];
+var st,name="",best=0,mode="start",tx=W/2,keys={},last=0;
+try{best=+localStorage.getItem("adaBest")||0}catch(e){}
+function reset(){st={x:W/2,hp:100,score:0,eaten:0,items:[],fl:[],t:0,spawn:0,mood:"idle",moodT:0,banner:"",banT:0,fi:0}}
+reset();
+
+function level(){return 1+Math.floor(st.eaten/4)}
+function spawn(){
+  var lv=level(),pb=Math.min(.42+lv*.035,.62),r=Math.random(),k;
+  if(r>pb)k=Math.random()<.5?"ade":"dade";
+  else k=Math.random()<.55?"virus":"tox";
+  st.items.push({k:k,x:30+Math.random()*(W-60),y:-30,s:Math.min(170+lv*26,420)*(.9+Math.random()*.25),r:k==="virus"?24:22,a:Math.random()*6});
+}
+function isGood(k){return k==="ade"||k==="dade"}
+
+function update(dt){
+  st.t+=dt;
+  var sp=380*dt;
+  if(keys.ArrowLeft||keys.a)tx-=sp*1.3;
+  if(keys.ArrowRight||keys.d)tx+=sp*1.3;
+  tx=Math.max(50,Math.min(W-50,tx));
+  st.x+=(tx-st.x)*Math.min(1,dt*14);
+  st.spawn-=dt;
+  if(st.spawn<=0){spawn();st.spawn=Math.max(.85-level()*.07,.26)*(.8+Math.random()*.4)}
+  var near=null,nd=1e9,ey=H-80;
+  for(var i=st.items.length-1;i>=0;i--){
+    var it=st.items[i];it.y+=it.s*dt;it.a+=dt*3;
+    var dx=it.x-st.x,dy=it.y-ey,d=Math.hypot(dx,dy);
+    if(d<nd&&it.y<ey+40){nd=d;near=it}
+    if(Math.abs(dx)<48&&dy>-52&&dy<34){
+      st.items.splice(i,1);
+      if(isGood(it.k)){
+        st.score+=10;st.eaten++;st.hp=Math.min(100,st.hp+2);st.mood="yum";st.moodT=.3;
+        st.fl.push({x:it.x,y:it.y,t:"+10",c:"#2e9e74",l:1});
+        if(st.eaten%4===0){st.banner=FACTS[st.fi++%FACTS.length];st.banT=5}
+      }else{
+        st.hp-=it.k==="virus"?30:25;st.mood="ouch";st.moodT=.5;
+        st.fl.push({x:it.x,y:it.y,t:it.k==="virus"?"¡Virus! -30":"¡Toxina! -25",c:"#e03a4e",l:1.2});
+      }
+    }else if(it.y>H+40)st.items.splice(i,1);
+  }
+  st.near=near&&nd<150?near:null;
+  if(st.moodT>0){st.moodT-=dt;if(st.moodT<=0)st.mood="idle"}
+  if(st.banT>0)st.banT-=dt;
+  for(var j=st.fl.length-1;j>=0;j--){st.fl[j].y-=40*dt;st.fl[j].l-=dt;if(st.fl[j].l<=0)st.fl.splice(j,1)}
+  if(st.hp<=0){st.hp=0;end()}
+  hud();
+}
+function hud(){
+  $("sc").textContent=st.score+" pts";
+  var h=$("hp");h.style.width=Math.max(0,st.hp)+"%";
+  h.style.background=st.hp>50?"var(--ok)":st.hp>25?"#f4a62a":"var(--bad)";
+}
+function end(){
+  mode="over";
+  var nb=st.score>best;if(nb){best=st.score;try{localStorage.setItem("adaBest",best)}catch(e){}}
+  $("ovt").textContent="¡Ay! Fin del juego, "+name;
+  $("fs").textContent=st.score;
+  $("fm").textContent="puntos en esta partida";
+  $("best").textContent=nb?"¡Nuevo récord en este dispositivo! 🎉":"Tu récord en este dispositivo: "+best;
+  $("fact").textContent="Dato curioso: "+FACTS[Math.floor(Math.random()*FACTS.length)];
+  $("over").classList.remove("hide");
+}
+
+/* ---------- desenho ---------- */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function bg(){
+  var g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,"#bfe8fb");g.addColorStop(1,"#ffe9d6");
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle="rgba(255,255,255,.55)";
+  for(var i=0;i<7;i++){var bx=(i*83+st.t*8*(1+i%3))%(W+60)-30,by=(i*137)%H;ctx.beginPath();ctx.arc(bx,by,10+i%4*6,0,7);ctx.fill()}
+  ctx.fillStyle="#f6a5b4";ctx.fillRect(0,H-30,W,30);
+  ctx.fillStyle="#f28aa0";for(var k=0;k<W;k+=40){ctx.beginPath();ctx.arc(k+20,H-30,20,Math.PI,0);ctx.fill()}
+}
+function enzyme(){
+  var x=st.x,y=H-80,m=st.mood;
+  ctx.save();ctx.translate(x,y);
+  var sq=1+Math.sin(st.t*5)*.025;ctx.scale(1/sq,sq);
+  if(m==="ouch"){ctx.translate((Math.random()-.5)*8,0)}
+  ctx.beginPath();
+  ctx.moveTo(-45,-5);
+  ctx.bezierCurveTo(-54,-42,-30,-52,-15,-42);
+  ctx.lineTo(0,-18);ctx.lineTo(15,-42);
+  ctx.bezierCurveTo(30,-52,54,-42,45,-5);
+  ctx.bezierCurveTo(54,30,30,44,0,44);
+  ctx.bezierCurveTo(-30,44,-54,30,-45,-5);
+  ctx.closePath();
+  ctx.fillStyle=m==="ouch"?"#f27c8a":"#9b7ede";ctx.fill();
+  ctx.lineWidth=4;ctx.strokeStyle="#5f43a8";ctx.stroke();
+  ctx.fillStyle="rgba(255,255,255,.25)";ctx.beginPath();ctx.ellipse(-24,-8,9,5,-.6,0,7);ctx.fill();
+  ctx.fillStyle="#ffd1e0";ctx.beginPath();ctx.arc(-30,18,7,0,7);ctx.arc(30,18,7,0,7);ctx.fill();
+  /* olhos */
+  var lx=0,ly=0,n=st.near;
+  if(n){var dx=n.x-x,dy=n.y-y,d=Math.hypot(dx,dy)||1;lx=dx/d*4;ly=dy/d*4}
+  [-16,16].forEach(function(ex){
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(ex,0,10.5,0,7);ctx.fill();
+    if(m==="ouch"){ctx.strokeStyle="#3b2a5a";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(ex-5,-5);ctx.lineTo(ex+5,5);ctx.moveTo(ex+5,-5);ctx.lineTo(ex-5,5);ctx.stroke()}
+    else{ctx.fillStyle="#3b2a5a";ctx.beginPath();ctx.arc(ex+lx,ly,5,0,7);ctx.fill();ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(ex+lx+1.5,ly-1.5,1.7,0,7);ctx.fill()}
+  });
+  /* boca */
+  ctx.fillStyle="#4a1f3f";ctx.strokeStyle="#4a1f3f";ctx.lineWidth=3.5;ctx.lineCap="round";
+  var nm=n?(isGood(n.k)?"good":"bad"):"";
+  if(m==="yum"||nm==="good"){
+    var o=m==="yum"?13:9;ctx.beginPath();ctx.ellipse(0,24,12,o,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#ff7a9a";ctx.beginPath();ctx.ellipse(0,24+o*.45,7,o*.4,0,0,7);ctx.fill();
+  }else if(m==="ouch"){
+    ctx.beginPath();ctx.moveTo(-12,28);for(var q=0;q<5;q++)ctx.lineTo(-12+q*6+3,q%2?28:23);ctx.stroke();
+  }else if(nm==="bad"){
+    ctx.beginPath();ctx.ellipse(0,28,6,8,0,0,7);ctx.fill();
+  }else{ctx.beginPath();ctx.arc(0,18,10,.15*Math.PI,.85*Math.PI);ctx.stroke()}
+  ctx.restore();
+}
+function item(it){
+  ctx.save();ctx.translate(it.x,it.y);
+  if(it.k==="ade"||it.k==="dade"){
+    ctx.rotate(Math.sin(it.a)*.15);
+    ctx.fillStyle="#ffd23f";ctx.strokeStyle="#d99a00";ctx.lineWidth=3;
+    rr(-20,-18,40,28,10);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-9,10);ctx.lineTo(0,22);ctx.lineTo(9,10);ctx.closePath();ctx.fill();ctx.stroke();
+    ctx.fillStyle="#fff2b8";rr(-17,-15,34,25,8);ctx.fill();
+    ctx.fillStyle="#8a5a00";ctx.font="800 15px Baloo 2,sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(it.k==="ade"?"Ado":"dAdo",0,-3);
+  }else if(it.k==="virus"){
+    ctx.rotate(it.a*.4);ctx.fillStyle="#7a3fc4";ctx.strokeStyle="#7a3fc4";ctx.lineWidth=4;
+    for(var i=0;i<10;i++){var a=i/10*6.283;ctx.beginPath();ctx.moveTo(Math.cos(a)*20,Math.sin(a)*20);ctx.lineTo(Math.cos(a)*31,Math.sin(a)*31);ctx.stroke();ctx.beginPath();ctx.arc(Math.cos(a)*32,Math.sin(a)*32,4,0,7);ctx.fill()}
+    ctx.beginPath();ctx.arc(0,0,22,0,7);ctx.fill();ctx.rotate(-it.a*.4);
+    ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(-8,-3,6,0,7);ctx.arc(8,-3,6,0,7);ctx.fill();
+    ctx.fillStyle="#2a0f4a";ctx.beginPath();ctx.arc(-8,-2,3,0,7);ctx.arc(8,-2,3,0,7);ctx.fill();
+    ctx.strokeStyle="#2a0f4a";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-15,-12);ctx.lineTo(-4,-7);ctx.moveTo(15,-12);ctx.lineTo(4,-7);ctx.moveTo(-7,10);ctx.quadraticCurveTo(0,4,7,10);ctx.stroke();
+  }else{
+    ctx.rotate(Math.sin(it.a)*.2);ctx.fillStyle="#74c93a";ctx.strokeStyle="#3d7a12";ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(0,-30);ctx.bezierCurveTo(26,-4,24,24,0,24);ctx.bezierCurveTo(-24,24,-26,-4,0,-30);ctx.fill();ctx.stroke();
+    ctx.font="22px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("☠️",0,4);
+  }
+  ctx.restore();
+}
+function floaters(){
+  ctx.textAlign="center";ctx.font="800 20px Baloo 2,sans-serif";
+  st.fl.forEach(function(f){ctx.globalAlpha=Math.min(1,f.l*1.5);ctx.fillStyle=f.c;ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.strokeText(f.t,f.x,f.y);ctx.fillText(f.t,f.x,f.y)});
+  ctx.globalAlpha=1;
+}
+function wrap(t,x,y,w,lh){
+  var words=t.split(" "),line="",ls=[];
+  words.forEach(function(wd){var tt=line?line+" "+wd:wd;if(ctx.measureText(tt).width>w&&line){ls.push(line);line=wd}else line=tt});
+  ls.push(line);ls.forEach(function(l,i){ctx.fillText(l,x,y+i*lh)});return ls.length;
+}
+function banner(){
+  if(st.banT<=0)return;
+  ctx.globalAlpha=Math.min(1,st.banT*2);
+  ctx.font="700 16px Baloo 2,sans-serif";
+  var lines=Math.ceil(ctx.measureText(st.banner).width/(W-70))+0,h=lines*20+26;
+  ctx.fillStyle="rgba(255,250,240,.95)";rr(14,12,W-28,h,16);ctx.fill();
+  ctx.strokeStyle="#8e6bd8";ctx.lineWidth=3;ctx.stroke();
+  ctx.fillStyle="#3b2a5a";ctx.textAlign="center";ctx.textBaseline="alphabetic";
+  wrap("💡 "+st.banner,W/2,38,W-70,20);
+  ctx.globalAlpha=1;
+}
+function draw(){
+  bg();
+  st.items.forEach(item);
+  enzyme();floaters();banner();
+  ctx.fillStyle="rgba(59,42,90,.75)";ctx.font="700 14px Baloo 2,sans-serif";ctx.textAlign="right";ctx.textBaseline="alphabetic";
+  ctx.fillText("Nivel "+level(),W-14,H-40);
+}
+function loop(ts){
+  var dt=Math.min(.05,(ts-last)/1000||0);last=ts;
+  if(mode==="play")update(dt);
+  else if(mode==="start"||mode==="over"){st.t+=dt}
+  draw();requestAnimationFrame(loop);
+}
+
+/* ---------- controles ---------- */
+function ptr(e){var r=cv.getBoundingClientRect();tx=(e.clientX-r.left)/r.width*W}
+cv.addEventListener("pointermove",ptr);
+cv.addEventListener("pointerdown",function(e){ptr(e);try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+window.addEventListener("keydown",function(e){if(e.target.tagName==="INPUT")return;keys[e.key]=true;if(e.key.indexOf("Arrow")===0)e.preventDefault()});
+window.addEventListener("keyup",function(e){keys[e.key]=false});
+function play(){
+  reset();tx=W/2;mode="play";
+  $("start").classList.add("hide");$("over").classList.add("hide");
+  $("who").textContent=name;hud();
+}
+function begin(){
+  var v=$("nome").value.trim();
+  if(!v){$("nome").focus();$("nome").placeholder="Escribe tu nombre para jugar";return}
+  name=v;play();
+}
+$("go").addEventListener("click",begin);
+$("nome").addEventListener("keydown",function(e){if(e.key==="Enter")begin()});
+$("again").addEventListener("click",play);
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
