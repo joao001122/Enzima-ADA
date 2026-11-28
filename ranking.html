@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es-BO"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ranking ADA</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;min-height:100vh;background:linear-gradient(#bfe8fb,#ffe9d6);font-family:"Baloo 2","Trebuchet MS",sans-serif;color:#3b2a5a;display:flex;flex-direction:column;align-items:center;padding:2vh 3vw;box-sizing:border-box}
+h1{font-size:clamp(2rem,5vw,4rem);margin:.2em 0;text-align:center}
+.sub{font-size:clamp(1rem,2.4vw,1.8rem);font-weight:800;color:#6a49b0;margin-bottom:1.5vh;text-align:center}
+ol{list-style:none;padding:0;margin:0;width:min(900px,100%)}
+li{display:flex;justify-content:space-between;gap:16px;background:#fffaf0;border-radius:22px;padding:1.2vh 2vw;margin:1vh 0;box-shadow:0 5px 0 rgba(0,0,0,.15);font-size:clamp(1.2rem,3.2vw,2.6rem);font-weight:800}
+li:nth-child(1){background:#ffe27a}li:nth-child(2){background:#e3e8f0}li:nth-child(3){background:#f2c9a0}
+.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.p{color:#6a49b0;white-space:nowrap}
+#st{font-size:1rem;opacity:.7;margin-top:1vh}
+</style></head><body>
+<h1>🏆 Ranking Enzima ADA</h1>
+<div class="sub">¡Llega a 2000 puntos y gana un premio! 🎁</div>
+<ol id="l"></ol>
+<div id="st">Cargando…</div>
+<script>
+var U="https://ffmjvceeguqqpttaftgc.supabase.co",K="sb_publishable_cY1HaT7T-r8SPviOgZt3iw_oGh_V8AE";
+function load(){
+  fetch(U+"/rest/v1/rpc/top_ranking",{method:"POST",headers:{"apikey":K,"Content-Type":"application/json"},body:JSON.stringify({p_limite:10})})
+  .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(a){
+    var ol=document.getElementById("l");ol.textContent="";
+    a.forEach(function(x,i){var li=document.createElement("li"),n=document.createElement("span"),p=document.createElement("span");
+      n.className="n";p.className="p";n.textContent=(["🥇","🥈","🥉"][i]||(i+1)+".")+" "+x.nome;p.textContent=x.pontos+" pts";li.appendChild(n);li.appendChild(p);ol.appendChild(li)});
+    document.getElementById("st").textContent="Se actualiza solo cada 10 segundos";
+  }).catch(function(){document.getElementById("st").textContent="Sin conexión, reintentando…"});
+}
+load();setInterval(load,10000);
+</script></body></html>
