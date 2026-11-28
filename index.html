@@ -34,13 +34,18 @@ button:focus-visible,input:focus-visible{outline:4px solid #ffb703;outline-offse
 .hint{font-size:.85rem;color:var(--soft);text-align:center;margin:8px 0 0}
 .rk{list-style:none;padding:0;margin:8px 0;text-align:left;font-weight:700;font-size:1.05rem}.rk li{padding:4px 8px;border-bottom:2px dashed rgba(0,0,0,.12)}
 .alt{background:var(--ok);box-shadow:0 5px 0 #2a8a68}
+#gear{padding:0;width:40px;height:40px;font-size:1.3rem;border-radius:50%;box-shadow:0 3px 0 #6a49b0;flex:none}
+.seg{display:flex;gap:8px;justify-content:center;margin:6px 0}.seg button{font-size:1rem;padding:8px 14px;background:#b9a6e8;box-shadow:0 4px 0 #8f7cc2}.seg button.on{background:var(--accent);box-shadow:0 4px 0 #6a49b0}
+#gp,#how{z-index:6}
 </style>
 </head>
 <body>
 <div id="app">
   <h1>Enzima ADA, la guardiana de los linfocitos</h1>
-  <div id="hud"><span class="nm" id="who">—</span><span id="sc">0 pts</span><div id="bar"><div id="hp"></div></div></div>
+  <div id="hud"><span class="nm" id="who">—</span><span id="sc">0 pts</span><div id="bar"><div id="hp"></div></div><button id="gear" aria-label="Pausa y ajustes">⚙️</button></div>
   <div id="stage">
+    <div class="ov hide" id="how"><div class="panel"><h2>¿Cómo se juega?</h2><p>Mueve a la ADA y cómete los <b>sustratos</b>. ¡Huye de lo malo!</p><div class="legend" style="flex-direction:column;gap:4px;align-items:center"><span>🟡 Adenosina / desoxiadenosina: ¡cómelas! (+10)</span><span>🦠 Virus: −30 de vida</span><span>☠️ Toxina (dATP): −25 de vida</span></div><p>Cada 4 sustratos subes de nivel y todo se acelera. Con <b>2000 puntos</b> ganas un premio 🎁</p><button id="hgo" style="margin-top:8px">¡Empezar!</button></div></div>
+    <div class="ov hide" id="gp"><div class="panel"><h2>⏸ Pausa y ajustes</h2><p>Control</p><div class="seg"><button id="cdrag">👆 Arrastrar</button><button id="ctilt">📱 Inclinar</button></div><p>Sonido</p><div class="seg"><button id="son">🔊 Sí</button><button id="soff">🔇 No</button></div><p id="gmsg" class="hint" style="min-height:1.2em"></p><button id="gok">Continuar</button></div></div>
     <div class="ov hide" id="prize"><div class="panel"><h2>🎉 ¡Llegaste a 2000 puntos!</h2><div class="big" id="pname"></div><p>¡Ganaste un premio! Muestra esta pantalla al grupo para recibirlo.</p><button id="pcont" style="margin-top:10px">Seguir jugando</button></div></div>
     <div class="ov hide" id="rank"><div class="panel"><h2>🏆 Ranking</h2><ol class="rk" id="rl"></ol><p class="hint" id="rsrc"></p><button id="rback">Volver</button></div></div>
     <canvas id="cv" width="480" height="620" aria-label="Área de juego"></canvas>
@@ -71,6 +76,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #ffb703;outline-offse
 <script>
 (function(){
 var cv=document.getElementById("cv"),ctx=cv.getContext("2d"),W=480,H=620;
+var dpr=Math.min(window.devicePixelRatio||1,3);cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
 var $=function(i){return document.getElementById(i)};
 var FACTS=[
 "La ADA convierte la adenosina en inosina. Sin ella, ¡los sustratos se acumulan!",
@@ -84,6 +90,30 @@ var FACTS=[
 ];
 var st,name="",best=0,mode="start",tx=W/2,keys={},last=0;
 var SB_URL="https://ffmjvceeguqqpttaftgc.supabase.co",SB_KEY="sb_publishable_cY1HaT7T-r8SPviOgZt3iw_oGh_V8AE";
+var AC=null,sound=true,step=0,nextT=0;
+function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();return AC}
+function tone(f,t,d,type,v){var o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02)}
+var MEL=[523,0,659,0,784,659,0,587,523,0,659,784,880,784,659,0],BAS=[131,0,131,0,196,0,196,0,175,0,175,0,196,0,196,0];
+function sched(){
+  if(!AC||!sound||mode!=="play")return;
+  var dur=60/Math.min(110+level()*8,175)/2;
+  if(nextT<AC.currentTime)nextT=AC.currentTime+.05;
+  while(nextT<AC.currentTime+.3){
+    var i=step%16;
+    if(MEL[i])tone(MEL[i],nextT,dur*.9,"square",.05);
+    if(BAS[i])tone(BAS[i],nextT,dur*1.8,"triangle",.09);
+    nextT+=dur;step++;
+  }
+}
+setInterval(sched,100);
+function sfx(k){
+  if(!sound||!ac())return;var t=AC.currentTime;
+  if(k==="eat"){tone(660,t,.08,"square",.07);tone(990,t+.07,.1,"square",.07)}
+  else if(k==="hit"){tone(180,t,.2,"sawtooth",.1);tone(110,t+.12,.25,"sawtooth",.1)}
+  else if(k==="lvl"){tone(523,t,.1,"square",.07);tone(659,t+.1,.1,"square",.07);tone(784,t+.2,.18,"square",.07)}
+  else if(k==="win"){[523,659,784,1047].forEach(function(f,i){tone(f,t+i*.12,.2,"square",.08)})}
+  else if(k==="end"){tone(392,t,.2,"triangle",.1);tone(262,t+.2,.4,"triangle",.1)}
+}
 function reset(){st={x:W/2,hp:100,score:0,eaten:0,items:[],fl:[],t:0,spawn:0,mood:"idle",moodT:0,banner:"",banT:0,fi:0,prize:false}}
 reset();
 
@@ -113,12 +143,12 @@ function update(dt){
     if(Math.abs(dx)<48&&dy>-52&&dy<34){
       st.items.splice(i,1);
       if(isGood(it.k)){
-        st.score+=10;st.eaten++;st.hp=Math.min(100,st.hp+2);st.mood="yum";st.moodT=.3;
+        sfx("eat");st.score+=10;st.eaten++;st.hp=Math.min(100,st.hp+2);st.mood="yum";st.moodT=.3;
         st.fl.push({x:it.x,y:it.y,t:"+10",c:"#2e9e74",l:1});
-        if(st.score>=2000&&!st.prize){st.prize=true;mode="prize";$("pname").textContent=name;$("prize").classList.remove("hide")}
-        if(st.eaten%4===0){st.banner=FACTS[st.fi++%FACTS.length];st.banT=5}
+        if(st.score>=2000&&!st.prize){st.prize=true;mode="prize";sfx("win");$("pname").textContent=name;$("prize").classList.remove("hide")}
+        if(st.eaten%4===0){sfx("lvl");st.banner=FACTS[st.fi++%FACTS.length];st.banT=5}
       }else{
-        st.hp-=it.k==="virus"?30:25;st.mood="ouch";st.moodT=.5;
+        st.hp-=it.k==="virus"?30:25;sfx("hit");st.mood="ouch";st.moodT=.5;
         st.fl.push({x:it.x,y:it.y,t:it.k==="virus"?"¡Virus! -30":"¡Toxina! -25",c:"#e03a4e",l:1.2});
       }
     }else if(it.y>H+40)st.items.splice(i,1);
@@ -136,7 +166,7 @@ function hud(){
   h.style.background=st.hp>50?"var(--ok)":st.hp>25?"#f4a62a":"var(--bad)";
 }
 function end(){
-  mode="over";
+  mode="over";sfx("end");
   
   $("ovt").textContent="¡Ay! Fin del juego, "+name;
   $("fs").textContent=st.score;
@@ -232,12 +262,12 @@ function wrap(t,x,y,w,lh){
 function banner(){
   if(st.banT<=0)return;
   ctx.globalAlpha=Math.min(1,st.banT*2);
-  ctx.font="700 16px Baloo 2,sans-serif";
-  var lines=Math.ceil(ctx.measureText(st.banner).width/(W-70))+0,h=lines*20+26;
+  ctx.font="700 18px Baloo 2,sans-serif";
+  var lines=Math.ceil(ctx.measureText(st.banner).width*1.1/(W-70)),h=lines*23+28;
   ctx.fillStyle="rgba(255,250,240,.95)";rr(14,12,W-28,h,16);ctx.fill();
   ctx.strokeStyle="#8e6bd8";ctx.lineWidth=3;ctx.stroke();
   ctx.fillStyle="#3b2a5a";ctx.textAlign="center";ctx.textBaseline="alphabetic";
-  wrap("💡 "+st.banner,W/2,38,W-70,20);
+  wrap("💡 "+st.banner,W/2,40,W-70,23);
   ctx.globalAlpha=1;
 }
 function draw(){
@@ -255,18 +285,18 @@ function loop(ts){
 }
 
 /* ---------- controles ---------- */
-function ptr(e){var r=cv.getBoundingClientRect();tx=(e.clientX-r.left)/r.width*W}
+function ptr(e){if(ctrl==="tilt")return;var r=cv.getBoundingClientRect();tx=(e.clientX-r.left)/r.width*W}
 cv.addEventListener("pointermove",ptr);
 cv.addEventListener("pointerdown",function(e){ptr(e);try{cv.setPointerCapture(e.pointerId)}catch(x){}});
 window.addEventListener("keydown",function(e){if(e.target.tagName==="INPUT")return;keys[e.key]=true;if(e.key.indexOf("Arrow")===0)e.preventDefault()});
 window.addEventListener("keyup",function(e){keys[e.key]=false});
 function play(){
-  reset();tx=W/2;mode="play";
-  $("start").classList.add("hide");$("over").classList.add("hide");
+  reset();tx=W/2;mode="play";step=0;nextT=0;
+  $("start").classList.add("hide");$("over").classList.add("hide");$("how").classList.add("hide");
   $("who").textContent=name;hud();
 }
 $("again").addEventListener("click",play);
-var from="over",busy=false,pin="";
+var from="over",busy=false,pin="",seen=false;
 function rpc(fn,body){
   return fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"apikey":SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()});
 }
@@ -276,9 +306,9 @@ function begin(){
   var v=$("nome").value.trim().replace(/\s+/g," "),p=$("pin").value.trim();
   if(v.length<3){msg("Escribe tu nombre y apellido.",1);$("nome").focus();return}
   if(!/^\d{4}$/.test(p)){msg("El PIN debe tener 4 números.",1);$("pin").focus();return}
-  busy=true;msg("Entrando…");$("go").disabled=true;
+  ac();busy=true;msg("Entrando…");$("go").disabled=true;
   rpc("entrar",{p_nome:v,p_pin:p}).then(function(r){
-    if(r.status==="ok"||r.status==="novo"){name=v;pin=p;best=r.pontos||0;msg("");play()}
+    if(r.status==="ok"||r.status==="novo"){name=v;pin=p;best=r.pontos||0;msg("");if(seen)play();else{seen=true;$("start").classList.add("hide");$("how").classList.remove("hide")}}
     else if(r.status==="pin_incorreto")msg("PIN incorrecto. Te quedan "+r.restantes+" intentos.",1);
     else if(r.status==="bloqueado")msg("Demasiados intentos. Espera 5 minutos e inténtalo otra vez.",1);
     else msg("Datos inválidos.",1);
@@ -309,6 +339,28 @@ $("rk0").addEventListener("click",function(){showRank("start")});
 $("rk1").addEventListener("click",function(){showRank("over")});
 $("rback").addEventListener("click",function(){$("rank").classList.add("hide");$(from).classList.remove("hide")});
 $("pcont").addEventListener("click",function(){$("prize").classList.add("hide");mode="play"});
+var ctrl="drag",gotTilt=false;
+try{ctrl=localStorage.getItem("adaCtrl")||"drag";sound=localStorage.getItem("adaSnd")!=="0"}catch(e){}
+function paint(){$("cdrag").classList.toggle("on",ctrl==="drag");$("ctilt").classList.toggle("on",ctrl==="tilt");$("son").classList.toggle("on",sound);$("soff").classList.toggle("on",!sound)}
+function save(){try{localStorage.setItem("adaCtrl",ctrl);localStorage.setItem("adaSnd",sound?"1":"0")}catch(e){}}
+function gmsg(t){$("gmsg").textContent=t||""}
+function openGP(){if(mode==="play")mode="pause";paint();gmsg("");$("gp").classList.remove("hide")}
+function closeGP(){$("gp").classList.add("hide");if(mode==="pause")mode="play"}
+$("gear").addEventListener("click",openGP);$("gok").addEventListener("click",closeGP);
+$("cdrag").addEventListener("click",function(){ctrl="drag";save();paint()});
+$("ctilt").addEventListener("click",function(){
+  var D=window.DeviceOrientationEvent;
+  function on(){ctrl="tilt";gotTilt=false;save();paint();gmsg("Inclina el celular a los lados.");setTimeout(function(){if(ctrl==="tilt"&&!gotTilt){ctrl="drag";save();paint();gmsg("Este dispositivo no tiene sensor de inclinación.")}},2000)}
+  if(D&&typeof D.requestPermission==="function"){D.requestPermission().then(function(r){if(r==="granted")on();else gmsg("Permiso denegado.")}).catch(function(){gmsg("No se pudo activar.")})}
+  else on();
+});
+$("son").addEventListener("click",function(){sound=true;save();paint();ac()});
+$("soff").addEventListener("click",function(){sound=false;save();paint()});
+window.addEventListener("deviceorientation",function(e){if(e.gamma==null)return;gotTilt=true;if(ctrl!=="tilt")return;var g=Math.max(-30,Math.min(30,e.gamma));tx=W/2+g/30*(W/2-50)});
+document.addEventListener("visibilitychange",function(){if(document.hidden&&mode==="play")openGP()});
+$("hgo").addEventListener("click",play);
+$("pin").addEventListener("input",function(){var c=this.value.replace(/\D/g,"");if(c!==this.value){this.value=c;msg("Solo números.",1)}});
+$("pin").addEventListener("beforeinput",function(e){if(e.data&&this.value.length>=4&&this.selectionStart===this.selectionEnd)msg("Máximo 4 números",1)});
 requestAnimationFrame(loop);
 })();
 </script>
