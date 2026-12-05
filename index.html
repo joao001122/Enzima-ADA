@@ -37,6 +37,12 @@ button:focus-visible,input:focus-visible{outline:4px solid #ffb703;outline-offse
 #gear{padding:0;width:40px;height:40px;font-size:1.3rem;border-radius:50%;box-shadow:0 3px 0 #6a49b0;flex:none}
 .seg{display:flex;gap:8px;justify-content:center;margin:6px 0}.seg button{font-size:1rem;padding:8px 14px;background:#b9a6e8;box-shadow:0 4px 0 #8f7cc2}.seg button.on{background:var(--accent);box-shadow:0 4px 0 #6a49b0}
 #gp,#how{z-index:6}
+.ov{overflow:auto}.ov .panel{max-height:100%;overflow-y:auto}
+#bar.low{animation:blink .5s infinite alternate}
+@keyframes blink{to{opacity:.3}}
+#prize{overflow:hidden}.cf{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:cfall linear forwards}
+@keyframes cfall{to{transform:translateY(720px) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.cf,#bar.low{animation:none}.cf{display:none}}
 </style>
 </head>
 <body>
@@ -44,9 +50,9 @@ button:focus-visible,input:focus-visible{outline:4px solid #ffb703;outline-offse
   <h1>Enzima ADA, la guardiana de los linfocitos</h1>
   <div id="hud"><span class="nm" id="who">—</span><span id="sc">0 pts</span><div id="bar"><div id="hp"></div></div><button id="gear" aria-label="Pausa y ajustes">⚙️</button></div>
   <div id="stage">
-    <div class="ov hide" id="how"><div class="panel"><h2>¿Cómo se juega?</h2><p>Mueve a la ADA y cómete los <b>sustratos</b>. ¡Huye de lo malo!</p><div class="legend" style="flex-direction:column;gap:4px;align-items:center"><span>🟡 Adenosina / desoxiadenosina: ¡cómelas! (+10)</span><span>🦠 Virus: −30 de vida</span><span>☠️ Toxina (dATP): −25 de vida</span></div><p>Cada 4 sustratos subes de nivel y todo se acelera. Con <b>2000 puntos</b> ganas un premio 🎁</p><button id="hgo" style="margin-top:8px">¡Empezar!</button></div></div>
+    <div class="ov hide" id="how"><div class="panel"><h2>¿Cómo se juega?</h2><p>Mueve a la ADA y cómete los <b>sustratos</b>. ¡Huye de lo malo!</p><div class="legend" style="flex-direction:column;gap:4px;align-items:center"><span>🟡 Adenosina / desoxiadenosina: ¡cómelas! (+10)</span><span>🦠 Virus: −30 de vida</span><span>☠️ Toxina (dATP): −25 de vida</span></div><p>Cada 4 sustratos subes de nivel y todo se acelera. A los <b>850 puntos</b> cae un regalo 🎁: ¡atrápalo y ganas un premio! Si se te escapa, cae otro cada 100 puntos</p><button id="hgo" style="margin-top:8px">¡Empezar!</button></div></div>
     <div class="ov hide" id="gp"><div class="panel"><h2>⏸ Pausa y ajustes</h2><p>Control</p><div class="seg"><button id="cdrag">👆 Arrastrar</button><button id="ctilt">📱 Inclinar</button></div><p>Sonido</p><div class="seg"><button id="son">🔊 Sí</button><button id="soff">🔇 No</button></div><p id="gmsg" class="hint" style="min-height:1.2em"></p><button id="gok">Continuar</button></div></div>
-    <div class="ov hide" id="prize"><div class="panel"><h2>🎉 ¡Llegaste a 2000 puntos!</h2><div class="big" id="pname"></div><p>¡Ganaste un premio! Muestra esta pantalla al grupo para recibirlo.</p><button id="pcont" style="margin-top:10px">Seguir jugando</button></div></div>
+    <div class="ov hide" id="prize"><div class="panel"><h2>🎉 ¡Atrapaste el regalo!</h2><div class="big" id="pname"></div><p>¡Ganaste un premio! Muestra esta pantalla al grupo para recibirlo.</p><button id="pcont" style="margin-top:10px">Seguir jugando</button></div></div>
     <div class="ov hide" id="rank"><div class="panel"><h2>🏆 Ranking</h2><ol class="rk" id="rl"></ol><p class="hint" id="rsrc"></p><button id="rback">Volver</button></div></div>
     <canvas id="cv" width="480" height="620" aria-label="Área de juego"></canvas>
     <div class="ov" id="start">
@@ -59,6 +65,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #ffb703;outline-offse
         <p id="msg" class="hint" style="min-height:1.3em;font-weight:700"></p>
         <button id="go">Jugar</button> <button id="rk0" class="alt">🏆 Ranking</button>
         <p class="hint">Arrastra el dedo o el mouse, o usa las flechas ← →</p>
+        <p id="wl" class="hint" style="color:var(--bad)"></p>
       </div>
     </div>
     <div class="ov hide" id="over">
@@ -67,7 +74,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #ffb703;outline-offse
         <div class="big" id="fs">0</div>
         <p id="fm">puntos</p>
         <p id="best"></p>
-        <p id="fact" style="margin-top:10px;color:var(--soft)"></p>
+        <div id="quiz" style="margin-top:8px"><p id="qq" style="font-weight:800;margin:0 0 4px"></p><div id="qo" class="seg" style="flex-direction:column;align-items:stretch"></div><p id="qf" class="hint" style="min-height:1.3em"></p></div>
         <button id="again" style="margin-top:10px">Jugar de nuevo</button> <button id="rk1" class="alt" style="margin-top:10px">🏆 Ranking</button>
       </div>
     </div>
@@ -89,6 +96,7 @@ var FACTS=[
 "El dATP inhibe la ribonucleótido reductasa y frena la síntesis de ADN."
 ];
 var st,name="",best=0,mode="start",tx=W/2,keys={},last=0;
+var PRIZE=850,STEP=100;
 var SB_URL="https://ffmjvceeguqqpttaftgc.supabase.co",SB_KEY="sb_publishable_cY1HaT7T-r8SPviOgZt3iw_oGh_V8AE";
 var AC=null,sound=true,step=0,nextT=0;
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==="suspended")AC.resume();return AC}
@@ -114,7 +122,40 @@ function sfx(k){
   else if(k==="win"){[523,659,784,1047].forEach(function(f,i){tone(f,t+i*.12,.2,"square",.08)})}
   else if(k==="end"){tone(392,t,.2,"triangle",.1);tone(262,t+.2,.4,"triangle",.1)}
 }
-function reset(){st={x:W/2,hp:100,score:0,eaten:0,items:[],fl:[],t:0,spawn:0,mood:"idle",moodT:0,banner:"",banT:0,fi:0,prize:false}}
+var QZ=[
+{q:"¿Qué hace la enzima ADA?",o:["Convierte adenosina en inosina","Fabrica anticuerpos","Digiere grasas"],a:0,e:"La ADA convierte adenosina en inosina y desoxiadenosina en desoxiinosina."},
+{q:"Sin ADA, ¿qué se acumula y es tóxico para los linfocitos?",o:["dATP","Glucosa","Colesterol"],a:0,e:"El dATP se acumula y provoca apoptosis de los linfocitos."},
+{q:"¿Qué células se ven más afectadas?",o:["Linfocitos T, B y NK","Glóbulos rojos","Neuronas"],a:0,e:"Hay un déficit profundo de linfocitos T, B y NK."},
+{q:"¿Cómo se hereda la deficiencia de ADA?",o:["Autosómica recesiva","Ligada al cromosoma Y","Solo por la madre"],a:0,e:"Hacen falta dos copias alteradas del gen."},
+{q:"¿Qué enzima inhibe el dATP?",o:["Ribonucleótido reductasa","Amilasa","Catalasa"],a:0,e:"Al inhibirla baja la síntesis de ADN."},
+{q:"¿Cuál es un tratamiento de la ADA-SCID?",o:["Trasplante de células madre","Solo antibióticos","Solo vitaminas"],a:0,e:"También existen la terapia con PEG-ADA y la terapia génica."},
+{q:"¿Cuándo suele manifestarse?",o:["En los primeros meses de vida","Después de los 60 años","Solo en la adolescencia"],a:0,e:"Con infecciones recurrentes, diarrea crónica y retraso del crecimiento."}];
+function quiz(){
+  var q=QZ[Math.floor(Math.random()*QZ.length)],box=$("qo");
+  var o=q.o.map(function(t,i){return{t:t,ok:i===q.a}}).sort(function(){return Math.random()-.5});
+  $("qq").textContent="Pregunta rápida: "+q.q;$("qf").textContent="";box.textContent="";
+  o.forEach(function(x){var b=document.createElement("button");b.textContent=x.t;
+    b.addEventListener("click",function(){
+      Array.prototype.forEach.call(box.children,function(c){c.disabled=true});
+      b.style.background=x.ok?"var(--ok)":"var(--bad)";
+      $("qf").textContent=(x.ok?"¡Correcto! ":"Casi. ")+q.e});
+    box.appendChild(b)});
+}
+function confetti(){
+  var o=$("prize"),c=["#ef5b6b","#ffd23f","#3fb68b","#8e6bd8","#4cc9f0","#ff9f1c"];
+  for(var i=0;i<70;i++){var d=document.createElement("i");d.className="cf";d.style.left=Math.random()*100+"%";d.style.background=c[i%6];
+    d.style.animationDelay=Math.random()*.8+"s";d.style.animationDuration=(1.8+Math.random()*1.6)+"s";o.appendChild(d)}
+}
+function clearCf(){Array.prototype.slice.call(document.querySelectorAll(".cf")).forEach(function(n){n.remove()})}
+function gotGift(){
+  st.prize=true;st.giftOut=false;mode="prize";sfx("win");
+  $("pname").textContent=name;$("prize").classList.remove("hide");confetti();
+  rpc("marcar_premio",{p_nome:name,p_pin:pin}).catch(function(){});
+}
+var wl=null;
+function wake(){try{if(navigator.wakeLock&&(mode==="play"||mode==="pause")&&!wl)navigator.wakeLock.request("screen").then(function(l){wl=l;l.addEventListener("release",function(){wl=null})}).catch(function(){})}catch(e){}}
+function unwake(){try{if(wl){wl.release();wl=null}}catch(e){}}
+function reset(){st={x:W/2,hp:100,score:0,eaten:0,items:[],fl:[],t:0,spawn:0,mood:"idle",moodT:0,banner:"",banT:0,fi:0,prize:false,giftAt:PRIZE,giftOut:false}}
 reset();
 
 function level(){return 1+Math.floor(st.eaten/4)}
@@ -142,16 +183,16 @@ function update(dt){
     if(d<nd&&it.y<ey+40){nd=d;near=it}
     if(Math.abs(dx)<48&&dy>-52&&dy<34){
       st.items.splice(i,1);
-      if(isGood(it.k)){
+      if(it.k==="gift"){gotGift()}else if(isGood(it.k)){
         sfx("eat");st.score+=10;st.eaten++;st.hp=Math.min(100,st.hp+2);st.mood="yum";st.moodT=.3;
         st.fl.push({x:it.x,y:it.y,t:"+10",c:"#2e9e74",l:1});
-        if(st.score>=2000&&!st.prize){st.prize=true;mode="prize";sfx("win");$("pname").textContent=name;$("prize").classList.remove("hide")}
+        if(!st.prize&&!st.giftOut&&st.score>=st.giftAt){st.giftOut=true;st.items.push({k:"gift",x:60+Math.random()*(W-120),y:-40,s:Math.min(255+level()*39,630)*.7,r:24,a:0});st.banner="🎁 ¡Atrapa el regalo!";st.banT=3}
         if(st.eaten%4===0){sfx("lvl");st.banner=FACTS[st.fi++%FACTS.length];st.banT=5}
       }else{
         st.hp-=it.k==="virus"?30:25;sfx("hit");st.mood="ouch";st.moodT=.5;
         st.fl.push({x:it.x,y:it.y,t:it.k==="virus"?"¡Virus! -30":"¡Toxina! -25",c:"#e03a4e",l:1.2});
       }
-    }else if(it.y>H+40)st.items.splice(i,1);
+    }else if(it.y>H+40){st.items.splice(i,1);if(it.k==="gift"){st.giftOut=false;st.giftAt=st.score+STEP}}
   }
   st.near=near&&nd<150?near:null;
   if(st.moodT>0){st.moodT-=dt;if(st.moodT<=0)st.mood="idle"}
@@ -164,6 +205,7 @@ function hud(){
   $("sc").textContent=st.score+" pts";
   var h=$("hp");h.style.width=Math.max(0,st.hp)+"%";
   h.style.background=st.hp>50?"var(--ok)":st.hp>25?"#f4a62a":"var(--bad)";
+  $("bar").classList.toggle("low",st.hp<=30);
 }
 function end(){
   mode="over";sfx("end");
@@ -172,7 +214,7 @@ function end(){
   $("fs").textContent=st.score;
   $("fm").textContent="puntos en esta partida"+(st.prize?" · 🎁 ¡Ganaste el premio!":"");
   $("best").textContent="Guardando tu puntaje…";
-  $("fact").textContent="Dato curioso: "+FACTS[Math.floor(Math.random()*FACTS.length)];
+  quiz();unwake();
   $("over").classList.remove("hide");
   saveScore();
 }
@@ -227,6 +269,16 @@ function enzyme(){
 }
 function item(it){
   ctx.save();ctx.translate(it.x,it.y);
+  if(it.k==="gift"){
+    ctx.rotate(Math.sin(it.a)*.12);
+    var gl=ctx.createRadialGradient(0,0,6,0,0,46);gl.addColorStop(0,"rgba(255,230,120,.9)");gl.addColorStop(1,"rgba(255,230,120,0)");
+    ctx.fillStyle=gl;ctx.beginPath();ctx.arc(0,0,46,0,7);ctx.fill();
+    ctx.fillStyle="#ef5b6b";ctx.strokeStyle="#a82a3b";ctx.lineWidth=3;
+    rr(-22,-14,44,34,6);ctx.fill();ctx.stroke();rr(-25,-25,50,14,5);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#ffd23f";ctx.fillRect(-5,-25,10,45);
+    ctx.beginPath();ctx.ellipse(-9,-31,9,6,-.5,0,7);ctx.ellipse(9,-31,9,6,.5,0,7);ctx.fill();
+    ctx.restore();return;
+  }
   if(it.k==="ade"||it.k==="dade"){
     ctx.rotate(Math.sin(it.a)*.15);
     ctx.fillStyle="#ffd23f";ctx.strokeStyle="#d99a00";ctx.lineWidth=3;
@@ -291,7 +343,7 @@ cv.addEventListener("pointerdown",function(e){ptr(e);try{cv.setPointerCapture(e.
 window.addEventListener("keydown",function(e){if(e.target.tagName==="INPUT")return;keys[e.key]=true;if(e.key.indexOf("Arrow")===0)e.preventDefault()});
 window.addEventListener("keyup",function(e){keys[e.key]=false});
 function play(){
-  reset();tx=W/2;mode="play";step=0;nextT=0;
+  reset();tx=W/2;mode="play";step=0;nextT=0;wake();
   $("start").classList.add("hide");$("over").classList.add("hide");$("how").classList.add("hide");
   $("who").textContent=name;hud();
 }
@@ -327,38 +379,39 @@ function saveScore(){
 function fill(list,src,empty){
   var ol=$("rl");ol.textContent="";
   if(!list.length&&empty){var li0=document.createElement("li");li0.textContent=empty;ol.appendChild(li0)}
-  list.slice(0,10).forEach(function(r,i){var li=document.createElement("li");li.textContent=(["🥇","🥈","🥉"][i]||(i+1)+".")+" "+r.name+" — "+r.score+" pts";ol.appendChild(li)});
+  list.slice(0,10).forEach(function(r,i){var li=document.createElement("li");li.textContent=(["🥇","🥈","🥉"][i]||(i+1)+".")+" "+r.name+(r.premio?" 🎁":"")+" — "+r.score+" pts";ol.appendChild(li)});
   $("rsrc").textContent=src;
 }
 function showRank(f){
   from=f;$("start").classList.add("hide");$("over").classList.add("hide");$("rank").classList.remove("hide");
   fill([],"Cargando…");
-  rpc("top_ranking",{p_limite:10}).then(function(l){fill(l.map(function(x){return{name:String(x.nome||"?"),score:+x.pontos||0}}),"Ranking general","Aún no hay puntajes. ¡Sé el primero!")}).catch(function(){fill([],"No se pudo cargar el ranking.")});
+  rpc("top_ranking",{p_limite:10}).then(function(l){fill(l.map(function(x){return{name:String(x.nome||"?"),score:+x.pontos||0,premio:!!x.premio}}),"Ranking general","Aún no hay puntajes. ¡Sé el primero!")}).catch(function(){fill([],"No se pudo cargar el ranking.")});
 }
 $("rk0").addEventListener("click",function(){showRank("start")});
 $("rk1").addEventListener("click",function(){showRank("over")});
 $("rback").addEventListener("click",function(){$("rank").classList.add("hide");$(from).classList.remove("hide")});
-$("pcont").addEventListener("click",function(){$("prize").classList.add("hide");mode="play"});
+$("pcont").addEventListener("click",function(){$("prize").classList.add("hide");clearCf();mode="play"});
 var ctrl="drag",gotTilt=false;
 try{ctrl=localStorage.getItem("adaCtrl")||"drag";sound=localStorage.getItem("adaSnd")!=="0"}catch(e){}
 function paint(){$("cdrag").classList.toggle("on",ctrl==="drag");$("ctilt").classList.toggle("on",ctrl==="tilt");$("son").classList.toggle("on",sound);$("soff").classList.toggle("on",!sound)}
 function save(){try{localStorage.setItem("adaCtrl",ctrl);localStorage.setItem("adaSnd",sound?"1":"0")}catch(e){}}
 function gmsg(t){$("gmsg").textContent=t||""}
 function openGP(){if(mode==="play")mode="pause";paint();gmsg("");$("gp").classList.remove("hide")}
-function closeGP(){$("gp").classList.add("hide");if(mode==="pause")mode="play"}
+function closeGP(){$("gp").classList.add("hide");if(mode==="pause")mode="play";wake()}
 $("gear").addEventListener("click",openGP);$("gok").addEventListener("click",closeGP);
 $("cdrag").addEventListener("click",function(){ctrl="drag";save();paint()});
 $("ctilt").addEventListener("click",function(){
   var D=window.DeviceOrientationEvent;
-  function on(){ctrl="tilt";gotTilt=false;save();paint();gmsg("Inclina el celular a los lados.");setTimeout(function(){if(ctrl==="tilt"&&!gotTilt){ctrl="drag";save();paint();gmsg("Este dispositivo no tiene sensor de inclinación.")}},2000)}
+  function on(){ctrl="tilt";gotTilt=false;save();paint();gmsg(navigator.wakeLock?"Inclina el celular a los lados.":"Inclina el celular. Si la pantalla se apaga, usa Arrastrar o sube el tiempo de pantalla en los ajustes del celular.");setTimeout(function(){if(ctrl==="tilt"&&!gotTilt){ctrl="drag";save();paint();gmsg("Este dispositivo no tiene sensor de inclinación.")}},2000)}
   if(D&&typeof D.requestPermission==="function"){D.requestPermission().then(function(r){if(r==="granted")on();else gmsg("Permiso denegado.")}).catch(function(){gmsg("No se pudo activar.")})}
   else on();
 });
 $("son").addEventListener("click",function(){sound=true;save();paint();ac()});
 $("soff").addEventListener("click",function(){sound=false;save();paint()});
 window.addEventListener("deviceorientation",function(e){if(e.gamma==null)return;gotTilt=true;if(ctrl!=="tilt")return;var g=Math.max(-30,Math.min(30,e.gamma));tx=W/2+g/30*(W/2-50)});
-document.addEventListener("visibilitychange",function(){if(document.hidden&&mode==="play")openGP()});
+document.addEventListener("visibilitychange",function(){if(document.hidden&&mode==="play")openGP();else if(!document.hidden)wake()});
 $("hgo").addEventListener("click",play);
+if(!navigator.wakeLock)$("wl").textContent="Si juegas inclinando y la pantalla se apaga, usa Arrastrar o sube el tiempo de pantalla en los ajustes del celular.";
 $("pin").addEventListener("input",function(){var c=this.value.replace(/\D/g,"");if(c!==this.value){this.value=c;msg("Solo números.",1)}});
 $("pin").addEventListener("beforeinput",function(e){if(e.data&&this.value.length>=4&&this.selectionStart===this.selectionEnd)msg("Máximo 4 números",1)});
 requestAnimationFrame(loop);

@@ -13,7 +13,7 @@ li:nth-child(1){background:#ffe27a}li:nth-child(2){background:#e3e8f0}li:nth-chi
 #st{font-size:1rem;opacity:.7;margin-top:1vh}
 </style></head><body>
 <h1>🏆 Ranking Enzima ADA</h1>
-<div class="sub">¡Llega a 2000 puntos y gana un premio! 🎁</div>
+<div class="sub">¡Atrapa el regalo que cae a los 850 puntos y gana un premio! 🎁</div>
 <ol id="l"></ol>
 <div id="st">Cargando…</div>
 <script>
@@ -23,7 +23,7 @@ function load(){
   .then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(a){
     var ol=document.getElementById("l");ol.textContent="";
     a.forEach(function(x,i){var li=document.createElement("li"),n=document.createElement("span"),p=document.createElement("span");
-      n.className="n";p.className="p";n.textContent=(["🥇","🥈","🥉"][i]||(i+1)+".")+" "+x.nome;p.textContent=x.pontos+" pts";li.appendChild(n);li.appendChild(p);ol.appendChild(li)});
+      n.className="n";p.className="p";n.textContent=(["🥇","🥈","🥉"][i]||(i+1)+".")+" "+x.nome+(x.premio?" 🎁":"");p.textContent=x.pontos+" pts";li.appendChild(n);li.appendChild(p);ol.appendChild(li)});
     document.getElementById("st").textContent="Se actualiza solo cada 10 segundos";
   }).catch(function(){document.getElementById("st").textContent="Sin conexión, reintentando…"});
 }
